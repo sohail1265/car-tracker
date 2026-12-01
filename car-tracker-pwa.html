@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Car Tracker">
+<meta name="theme-color" content="#0f0f1a">
+<title>Car Tracker</title>
+
+<!-- Inline SVG favicon as data URI -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230f0f1a'/><text y='.9em' font-size='75' x='12'>🚗</text></svg>">
+
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --bg2: #12121f;
+    --bg3: #1a1a2e;
+    --bg4: #1e1e3a;
+    --border: #2a2a4a;
+    --text: #e0e0e0;
+    --muted: #888;
+    --dim: #555;
+    --blue: #4fc3f7;
+    --green: #81c784;
+    --orange: #ffb74d;
+    --purple: #ce93d8;
+    --teal: #80cbc4;
+    --red: #ef9a9a;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, var(--bg3), #16213e);
+    padding: 14px 16px;
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-icon { font-size: 26px; }
+  .header h1 { font-size: 18px; color: #fff; font-weight: 700; }
+  .header p { font-size: 11px; color: var(--muted); }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: var(--safe-bottom);
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 12px 4px 10px;
+    background: none;
+    border: none;
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: color 0.2s;
+  }
+  .nav-btn .nav-icon { font-size: 22px; }
+  .nav-btn.active { color: var(--blue); }
+
+  /* ── PAGES ── */
+  .page {
+    display: none;
+    padding: 16px;
+    padding-bottom: calc(80px + var(--safe-bottom));
+  }
+  .page.active { display: block; }
+
+  /* ── STAT CARDS ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: linear-gradient(135deg, var(--bg4), var(--bg3));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.blue::before { background: linear-gradient(90deg, var(--blue), #0288d1); }
+  .stat-card.green::before { background: linear-gradient(90deg, var(--green), #388e3c); }
+  .stat-card.orange::before { background: linear-gradient(90deg, var(--orange), #f57c00); }
+  .stat-card.purple::before { background: linear-gradient(90deg, var(--purple), #7b1fa2); }
+  .stat-card.teal::before { background: linear-gradient(90deg, var(--teal), #00695c); }
+  .stat-card.red::before { background: linear-gradient(90deg, var(--red), #c62828); }
+  .stat-icon { font-size: 22px; margin-bottom: 8px; }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 700; color: #fff; line-height: 1; }
+  .stat-unit { font-size: 11px; color: var(--muted); margin-left: 2px; }
+  .stat-sub { font-size: 10px; color: var(--dim); margin-top: 4px; }
+
+  /* ── ALERT ── */
+  .alert-box {
+    background: linear-gradient(135deg, #2d1b1b, #3d2020);
+    border: 1px solid #c62828;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--red);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .alert-box.hidden { display: none; }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── CARDS (list items) ── */
+  .entry-list { display: flex; flex-direction: column; gap: 8px; }
+  .entry-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .entry-card-icon { font-size: 24px; flex-shrink: 0; }
+  .entry-card-body { flex: 1; min-width: 0; }
+  .entry-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .entry-card-km { font-size: 15px; font-weight: 700; color: #fff; }
+  .entry-card-date { font-size: 11px; color: var(--dim); }
+  .entry-card-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag-oil { background: #2d1b00; color: var(--orange); }
+  .tag-petrol { background: #002d1b; color: var(--green); }
+  .tag-km { background: #001b2d; color: var(--blue); }
+  .tag-liters { background: #1a1a2e; color: var(--purple); border: 1px solid var(--border); }
+  .del-btn {
+    background: none;
+    border: 1px solid #c62828;
+    color: var(--red);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 16px;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .del-btn:active { background: #c62828; }
+
+  /* ── FORM ── */
+  .form-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .form-card h2 { font-size: 16px; color: #fff; margin-bottom: 18px; }
+
+  .type-row { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+  .type-row::-webkit-scrollbar { display: none; }
+  .type-btn {
+    flex-shrink: 0;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .type-btn.active { background: #1a3a4a; border-color: var(--blue); color: var(--blue); }
+
+  .form-section-label {
+    font-size: 11px;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+    margin-top: 4px;
+  }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-row-1 { margin-bottom: 10px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus { border-color: var(--blue); }
+  .form-group .hint { font-size: 10px; color: var(--dim); }
+
+  hr.fdiv { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  /* ── CALC PREVIEW ── */
+  .calc-preview {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin: 10px 0;
+  }
+  .calc-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 4px 0;
+    color: var(--muted);
+    border-bottom: 1px solid var(--bg3);
+  }
+  .calc-row:last-child { border: none; color: #fff; font-weight: 600; font-size: 13px; }
+  .calc-row span:last-child { color: var(--blue); }
+
+  /* ── SUBMIT ── */
+  .submit-btn {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, #0288d1, #01579b);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: opacity 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .submit-btn:active { opacity: 0.85; transform: scale(0.99); }
+
+  /* ── INSTALL BANNER ── */
+  .install-banner {
+    background: linear-gradient(135deg, #1a3a1a, #1e2d1e);
+    border: 1px solid #388e3c;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--green);
+    cursor: pointer;
+  }
+  .install-banner.hidden { display: none; }
+  .install-banner-text { flex: 1; }
+  .install-banner-text strong { display: block; font-size: 14px; }
+  .install-banner-text span { font-size: 11px; opacity: 0.8; }
+  .install-btn-small {
+    background: #388e3c;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: calc(70px + var(--safe-bottom) + 10px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 10px 20px;
+    color: var(--text);
+    font-size: 13px;
+    white-space: nowrap;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  /* ── EMPTY ── */
+  .empty { text-align: center; padding: 40px 20px; color: var(--dim); }
+  .empty-icon { font-size: 48px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">🚗</div>
+  <div>
+    <h1>Car Tracker</h1>
+    <p>گاڑی کا مکمل ریکارڈ</p>
+  </div>
+</div>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="page-dashboard" class="page active">
+
+  <div id="install-banner" class="install-banner hidden">
+    <span style="font-size:28px">📲</span>
+    <div class="install-banner-text">
+      <strong>App Install کریں</strong>
+      <span>Home screen pe shortcut بنائیں</span>
+    </div>
+    <button class="install-btn-small" onclick="installApp()">Install</button>
+  </div>
+
+  <div id="oil-alert" class="alert-box hidden"></div>
+
+  <div class="stats-grid">
+    <div class="stat-card blue">
+      <div class="stat-icon">🛣️</div>
+      <div class="stat-label">Total KM</div>
+      <div><span class="stat-value" id="d-total-km">0</span><span class="stat-unit">KM</span></div>
+      <div class="stat-sub" id="d-km-sub">No entries</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-icon">🔧</div>
+      <div class="stat-label">Last Oil Change</div>
+      <div><span class="stat-value" id="d-last-oil">—</span><span class="stat-unit">KM</span></div>
+      <div class="stat-sub" id="d-oil-sub">Never</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">⛽</div>
+      <div class="stat-label">Last Petrol</div>
+      <div><span class="stat-value" id="d-last-petrol-km">—</span><span class="stat-unit">KM</span></div>
+      <div class="stat-sub" id="d-petrol-sub">—</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-icon">🪣</div>
+      <div class="stat-label">Last Fill</div>
+      <div><span class="stat-value" id="d-last-liters">—</span><span class="stat-unit">L</span></div>
+      <div class="stat-sub" id="d-liters-sub">—</div>
+    </div>
+    <div class="stat-card teal">
+      <div class="stat-icon">📦</div>
+      <div class="stat-label">Remaining</div>
+      <div><span class="stat-value" id="d-existing">—</span><span class="stat-unit">L</span></div>
+      <div class="stat-sub">Tank carry-over</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-label">Used</div>
+      <div><span class="stat-value" id="d-used">—</span><span class="stat-unit">L</span></div>
+      <div class="stat-sub" id="d-used-sub">Last fill</div>
+    </div>
+  </div>
+
+  <div class="section-title">📝 Recent Entries</div>
+  <div id="recent-list" class="entry-list">
+    <div class="empty"><div class="empty-icon">📋</div><p>No entries yet.<br>Tap ➕ to add first entry</p></div>
+  </div>
+</div>
+
+<!-- ═══ NEW ENTRY ═══ -->
+<div id="page-new-entry" class="page">
+  <div class="form-card">
+    <h2>➕ New Entry</h2>
+
+    <div class="form-section-label">📌 Entry Type</div>
+    <div class="type-row">
+      <button class="type-btn active" id="type-petrol" onclick="setType('petrol')">⛽ Petrol Fill</button>
+      <button class="type-btn" id="type-oil" onclick="setType('oil')">🔧 Oil Change</button>
+      <button class="type-btn" id="type-km" onclick="setType('km')">🛣️ KM Only</button>
+    </div>
+
+    <hr class="fdiv">
+    <div class="form-section-label">🛣️ Kilometer</div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Current KM</label>
+        <input type="number" inputmode="numeric" id="f-current-km" placeholder="e.g. 6000" oninput="calcPreview()">
+        <span class="hint">Odometer reading</span>
+      </div>
+      <div class="form-group">
+        <label>KM Driven</label>
+        <input type="number" inputmode="numeric" id="f-km-driven" placeholder="e.g. 420" oninput="calcPreview()">
+        <span class="hint">اس بار چلائی</span>
+      </div>
+    </div>
+
+    <!-- PETROL -->
+    <div id="petrol-section">
+      <hr class="fdiv">
+      <div class="form-section-label">⛽ Petrol Info</div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Liters Added</label>
+          <input type="number" inputmode="decimal" id="f-liters" placeholder="e.g. 35" oninput="calcPreview()">
+        </div>
+        <div class="form-group">
+          <label>Existing in Tank</label>
+          <input type="number" inputmode="decimal" id="f-existing" placeholder="e.g. 5" oninput="calcPreview()">
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Used Last Time</label>
+          <input type="number" inputmode="decimal" id="f-used" placeholder="manual" oninput="calcPreview()">
+        </div>
+        <div class="form-group">
+          <label>Price/Liter (Rs.)</label>
+          <input type="number" inputmode="decimal" id="f-price" placeholder="e.g. 280">
+        </div>
+      </div>
+      <div class="calc-preview">
+        <div class="calc-row"><span>Liters Added</span><span id="p-liters">—</span></div>
+        <div class="calc-row"><span>Existing</span><span id="p-existing">—</span></div>
+        <div class="calc-row"><span>Used</span><span id="p-used">—</span></div>
+        <div class="calc-row"><span>Total in Tank</span><span id="p-total">—</span></div>
+      </div>
+    </div>
+
+    <!-- OIL -->
+    <div id="oil-section" style="display:none">
+      <hr class="fdiv">
+      <div class="form-section-label">🔧 Oil Change</div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Oil Type</label>
+          <input type="text" id="f-oil-type" placeholder="e.g. 20W50">
+        </div>
+        <div class="form-group">
+          <label>Next Change (KM)</label>
+          <input type="number" inputmode="numeric" id="f-next-oil-km" placeholder="e.g. 8000">
+        </div>
+      </div>
+    </div>
+
+    <hr class="fdiv">
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="f-date">
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <input type="text" id="f-notes" placeholder="Optional...">
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="submitEntry()">✅ Save Entry</button>
+  </div>
+</div>
+
+<!-- ═══ HISTORY ═══ -->
+<div id="page-history" class="page">
+  <div class="section-title">📋 All Entries</div>
+  <div id="history-list" class="entry-list">
+    <div class="empty"><div class="empty-icon">📋</div><p>No entries yet.</p></div>
+  </div>
+</div>
+
+<!-- ═══ BOTTOM NAV ═══ -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-dashboard" onclick="showPage('dashboard')">
+    <span class="nav-icon">📊</span>Dashboard
+  </button>
+  <button class="nav-btn" id="nav-new-entry" onclick="showPage('new-entry')">
+    <span class="nav-icon">➕</span>New Entry
+  </button>
+  <button class="nav-btn" id="nav-history" onclick="showPage('history')">
+    <span class="nav-icon">📋</span>History
+  </button>
+</nav>
+
+<div class="toast" id="toast">✅ Saved!</div>
+
+<script>
+// ── DATA ──
+let entries = JSON.parse(localStorage.getItem('ct-entries') || '[]');
+let currentType = 'petrol';
+let deferredInstall = null;
+
+// ── PWA INSTALL ──
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById('install-banner').classList.remove('hidden');
+});
+function installApp() {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  deferredInstall.userChoice.then(() => {
+    deferredInstall = null;
+    document.getElementById('install-banner').classList.add('hidden');
+  });
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.add('hidden');
+});
+
+// ── NAV ──
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'history') renderHistory();
+}
+
+// ── TYPE ──
+function setType(t) {
+  currentType = t;
+  ['petrol','oil','km'].forEach(x =>
+    document.getElementById('type-'+x).classList.toggle('active', x === t)
+  );
+  document.getElementById('petrol-section').style.display = t === 'petrol' ? '' : 'none';
+  document.getElementById('oil-section').style.display   = t === 'oil'    ? '' : 'none';
+}
+
+// ── CALC ──
+function calcPreview() {
+  const L = +document.getElementById('f-liters').value || 0;
+  const E = +document.getElementById('f-existing').value || 0;
+  const U = +document.getElementById('f-used').value || 0;
+  document.getElementById('p-liters').textContent   = L ? L + ' L' : '—';
+  document.getElementById('p-existing').textContent = E ? E + ' L' : '—';
+  document.getElementById('p-used').textContent     = U ? U + ' L' : '—';
+  document.getElementById('p-total').textContent    = (L+E) ? (L+E) + ' L' : '—';
+}
+
+// ── SUBMIT ──
+function submitEntry() {
+  const kmOdo = +document.getElementById('f-current-km').value;
+  if (!kmOdo) { alert('KM (Odometer) ضروری ہے!'); return; }
+
+  const entry = {
+    id: Date.now(),
+    type: currentType,
+    kmOdo,
+    kmDriven: +document.getElementById('f-km-driven').value || 0,
+    date: document.getElementById('f-date').value || today(),
+    notes: document.getElementById('f-notes').value || ''
+  };
+  if (currentType === 'petrol') {
+    entry.liters   = +document.getElementById('f-liters').value || 0;
+    entry.existing = +document.getElementById('f-existing').value || 0;
+    entry.used     = +document.getElementById('f-used').value || 0;
+    entry.price    = +document.getElementById('f-price').value || 0;
+    entry.total    = entry.liters + entry.existing;
+  }
+  if (currentType === 'oil') {
+    entry.oilType    = document.getElementById('f-oil-type').value;
+    entry.nextOilKm  = +document.getElementById('f-next-oil-km').value || 0;
+  }
+
+  entries.unshift(entry);
+  save();
+  resetForm();
+  toast('✅ Entry save ہو گئی!', '#388e3c', '#81c784');
+  renderDashboard();
+}
+
+function resetForm() {
+  ['f-current-km','f-km-driven','f-liters','f-existing','f-used','f-price','f-notes','f-oil-type','f-next-oil-km']
+    .forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('f-date').value = today();
+  calcPreview();
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  if (!entries.length) return;
+  const latestP = entries.find(e => e.type === 'petrol');
+  const latestO = entries.find(e => e.type === 'oil');
+  const maxKm   = Math.max(...entries.map(e => e.kmOdo || 0));
+
+  set('d-total-km', maxKm.toLocaleString());
+  set('d-km-sub', `${entries.length} entries`);
+
+  if (latestO) {
+    set('d-last-oil', latestO.kmOdo.toLocaleString());
+    set('d-oil-sub', latestO.nextOilKm ? `Next: ${latestO.nextOilKm.toLocaleString()} KM` : latestO.date);
+    const alertBox = document.getElementById('oil-alert');
+    if (latestO.nextOilKm && maxKm >= latestO.nextOilKm - 500) {
+      alertBox.innerHTML = maxKm >= latestO.nextOilKm
+        ? `🔴 Oil change due! (${maxKm} / ${latestO.nextOilKm} KM)`
+        : `⚠️ Oil change ${latestO.nextOilKm - maxKm} KM میں!`;
+      alertBox.classList.remove('hidden');
+    } else alertBox.classList.add('hidden');
+  }
+  if (latestP) {
+    set('d-last-petrol-km', latestP.kmOdo.toLocaleString());
+    set('d-petrol-sub', latestP.date);
+    set('d-last-liters', latestP.liters);
+    set('d-liters-sub', `Tank: ${latestP.total} L`);
+    set('d-existing', latestP.existing);
+    set('d-used', latestP.used);
+    set('d-used-sub', `${latestP.kmDriven} KM`);
+  }
+
+  const list = document.getElementById('recent-list');
+  const recent = entries.slice(0, 8);
+  list.innerHTML = recent.length ? recent.map(entryCard).join('') :
+    '<div class="empty"><div class="empty-icon">📋</div><p>No entries yet.</p></div>';
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  list.innerHTML = entries.length ? entries.map(entryCard).join('') :
+    '<div class="empty"><div class="empty-icon">📋</div><p>No entries yet.</p></div>';
+}
+
+function entryCard(e) {
+  const icon = e.type === 'petrol' ? '⛽' : e.type === 'oil' ? '🔧' : '🛣️';
+  const typeBadge = e.type === 'petrol'
+    ? `<span class="tag tag-petrol">⛽ Petrol</span>`
+    : e.type === 'oil'
+    ? `<span class="tag tag-oil">🔧 Oil</span>`
+    : `<span class="tag tag-km">🛣️ KM</span>`;
+
+  let tags = typeBadge;
+  if (e.kmDriven)   tags += `<span class="tag tag-liters">🛣️ ${e.kmDriven} KM</span>`;
+  if (e.type === 'petrol' && e.liters) tags += `<span class="tag tag-liters">🪣 ${e.liters}L added</span>`;
+  if (e.type === 'petrol' && e.existing) tags += `<span class="tag tag-liters">📦 ${e.existing}L existing</span>`;
+  if (e.type === 'petrol' && e.used)   tags += `<span class="tag tag-liters">🔥 ${e.used}L used</span>`;
+  if (e.type === 'oil' && e.oilType)   tags += `<span class="tag tag-liters">🛢️ ${e.oilType}</span>`;
+  if (e.notes)                          tags += `<span class="tag tag-liters">📝 ${e.notes}</span>`;
+
+  return `<div class="entry-card">
+    <div class="entry-card-icon">${icon}</div>
+    <div class="entry-card-body">
+      <div class="entry-card-top">
+        <span class="entry-card-km">${e.kmOdo.toLocaleString()} KM</span>
+        <span class="entry-card-date">${e.date}</span>
+      </div>
+      <div class="entry-card-tags">${tags}</div>
+    </div>
+    <button class="del-btn" onclick="deleteEntry(${e.id})">🗑️</button>
+  </div>`;
+}
+
+// ── DELETE ──
+function deleteEntry(id) {
+  if (!confirm('Delete کریں؟')) return;
+  entries = entries.filter(e => e.id !== id);
+  save();
+  toast('🗑️ Deleted!', '#c62828', '#ef9a9a');
+  renderDashboard();
+  renderHistory();
+}
+
+// ── HELPERS ──
+function save() { localStorage.setItem('ct-entries', JSON.stringify(entries)); }
+function set(id, val) { const el = document.getElementById(id); if(el) el.textContent = val; }
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function toast(msg, border, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = border;
+  t.style.color = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── SERVICE WORKER (inline) ──
+if ('serviceWorker' in navigator) {
+  const sw = `
+    const CACHE = 'car-tracker-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
+      self.skipWaiting();
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(
+        caches.match(e.request).then(r => r || fetch(e.request))
+      );
+    });
+  `;
+  const blob = new Blob([sw], {type: 'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+}
+
+// ── INIT ──
+document.getElementById('f-date').value = today();
+renderDashboard();
+</script>
+</body>
+</html>
